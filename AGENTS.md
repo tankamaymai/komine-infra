@@ -84,19 +84,44 @@ git checkout -b <prefix>/<短い説明>
 
 ## 本番サイト（必須）
 
+本番は AWS の Lightsail（東京にある1台のサーバー）で動いている。以前の Vercel（画面）と Render（裏側）からは引っ越し済み（2026-12-25 にユーザーから聞いた）。
+
 本番の画面の住所はこれだけ:
 
-https://komine-crm-frontend.vercel.app
+https://komine-crm.com
 
-- 画面を本番に載せるときは、`tankamaymai/komine-crm-frontend` の **main** に載せる（この Vercel が自動で配る）
-- 本家 `zaitsu82/komine-crm-frontend` の main に入れただけでは、この本番住所は更新されない
-- 引き継ぎ前の `https://komine-cemetery-crm.vercel.app` は使わない
+- 裏側（API）も同じ住所の `/api/v1/*` で動く。下の「使わない住所」を本番として扱わない
+- 引っ越しの手順書は `komine-local/docs/lightsail-migration.md`。引っ越し前に書いた計画なので、「まだ移さない」などの記述は古い
 
-### 本番の裏側（API）
+### 1台の中にあるもの（手順書の構成）
 
-- 本番の裏側は Render の `komine-crm-backend`（https://komine-crm-backend-iwh2.onrender.com）。本番の画面は `/api/*` をここへ中継する
-- 裏側を本番に載せるときは、`tankamaymai/komine-crm-backend` の **main** に載せる（Render が自動で更新する。数分かかる）
-- 本家 `zaitsu82/komine-crm-backend` の main に入れただけでは、本番の裏側は更新されない（2026-10-14 に Render のつながり先を tankamaymai に切り替えた）
-- 画面と裏側の両方を変えたときは、裏側を先に本番へ載せる
+- 入口（Caddy）: `/api/*` と `/api-docs*` を裏側へ、それ以外を画面へ振り分ける
+- 画面（`komine-crm-frontend`）と裏側（`komine-crm-backend`）
+- データベース（PostgreSQL）。外からは直接つなげない
+- ログインの確認だけは、外の Supabase を使い続ける。**Supabase のプロジェクトは消さない**（消すと誰もログインできなくなる）
+
+### 本番への載せ方
+
+- 載せるコードは `tankamaymai` の **main**。本家 `zaitsu82` の main に入れただけでは、本番に載せるコードにならない
+- **main に入れただけでは本番は変わらない**。自動では更新されず、サーバーの中で次を実行して初めて変わる
+
+```bash
+cd ~/komine/komine-crm-backend && git pull
+cd ~/komine/komine-crm-frontend && git pull
+cd ~/komine/komine-local && git pull
+docker compose up -d --build
+```
+
+- 上のフォルダの場所は手順書のもの。実行する前に、サーバーの実物と合っているかを確かめる
+- サーバーでの作業は、ユーザーが依頼したときのみ行う
+- データベースの更新（マイグレーション）は、この起動のときに裏側より先に自動で走る
 - 載ったかの確認: 新しく足した窓口に、ログインせずに聞いて `401`（ログインが必要）なら届いている。`404` ならまだ
   - `/collective-burials/*` のように、窓口があるかを見る前にログインを確かめる所では、`401` が返っても届いた証拠にならない
+
+### 使わない住所（引っ越し前のもの）
+
+- https://komine-crm-frontend.vercel.app （前の画面。2026-12-25 の時点ではまだ開ける）
+- https://komine-crm-backend-iwh2.onrender.com （前の裏側）
+- https://komine-cemetery-crm.vercel.app （さらに前の画面）
+
+ここで入力すると、今の本番に入らない恐れがある。動作確認にも使わない。
